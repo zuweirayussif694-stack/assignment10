@@ -1,122 +1,182 @@
-# SCHOOL MANAGEMENT SYSTEM 
+from datetime import date
 
-class Person:
-    def __init__(self, id, name, gender, contact):
-        self.id = id
+class Student:
+    def __init__(self, student_id, name, dob):
+        self.student_id = student_id
         self.name = name
-        self.gender = gender
-        self.contact = contact
-
-class Student(Person):
-    def __init__(self, id, name, gender, dob, contact, guardian_name, guardian_contact, course, class_name):
-        super().__init__(id, name, gender, contact)
         self.dob = dob
-        self.guardian_name = guardian_name
-        self.guardian_contact = guardian_contact
-        self.course = course
-        self.class_name = class_name
-        self.is_expelled = False
+        self.courses = []
+        self.attendance = {}
         self.fees_paid = 0
-        self.total_fees = 1000
 
-    def pay_fees(self, amount):
-        if self.is_expelled:
-            return " Expelled students can't pay fees."
+    def enroll(self, course):
+        if course not in self.courses:
+            self.courses.append(course)
+            course.add_student(self)
+            self.attendance[course.course_code] = []
+            print(f"{self.name} enrolled in {course.name}.")
+        else:
+            print(f"{self.name} is already enrolled in {course.name}.")
+
+    def mark_attendance(self, course_code, present=True):
+        if course_code in self.attendance:
+            self.attendance[course_code].append((date.today(), present))
+            print(f"Attendance marked for {self.name} in {course_code}: {'Present' if present else 'Absent'}")
+        else:
+            print(f"Student not enrolled in course {course_code}.")
+
+    def pay_fee(self, amount):
         self.fees_paid += amount
-        return f"Paid ${amount}. Total paid: ${self.fees_paid}"
+        print(f"{self.name} paid fees: {amount}. Total paid: {self.fees_paid}")
 
-    def __str__(self):
-        status = " Expelled" if self.is_expelled else " Active"
-        return f"Student {self.id}: {self.name} | {self.course} | {status} | Fees: ${self.fees_paid}/${self.total_fees}"
+    def get_profile(self):
+        return {
+            "Student ID": self.student_id,
+            "Name": self.name,
+            "DOB": self.dob,
+            "Courses": [course.name for course in self.courses],
+            "Fees Paid": self.fees_paid
+        }
 
-class Teacher(Person):
-    def __init__(self, id, name, gender, contact, department):
-        super().__init__(id, name, gender, contact)
-        self.department = department
-        self.is_fired = False
+class Course:
+    def __init__(self, course_code, name, fee):
+        self.course_code = course_code
+        self.name = name
+        self.fee = fee
+        self.students = []
 
-    def __str__(self):
-        status = " Fired" if self.is_fired else " Active"
-        return f"Teacher {self.id}: {self.name} | {self.department} | {status}"
+    def add_student(self, student):
+        if student not in self.students:
+            self.students.append(student)
+
+    def get_attendance(self):
+        attendance_record = {}
+        for student in self.students:
+            attendance_record[student.name] = student.attendance.get(self.course_code, [])
+        return attendance_record
 
 class School:
-    def __init__(self):
-        self.students = []
-        self.teachers = []
-        self.student_id_counter = 1
-        self.teacher_id_counter = 1
+    def __init__(self, name):
+        self.name = name
+        self.students = {}
+        self.courses = {}
 
-    def add_student(self, name, gender, dob, contact, guardian_name, guardian_contact, course, class_name):
-        s_id = f"S{self.student_id_counter:03d}"
-        new_student = Student(s_id, name, gender, dob, contact, guardian_name, guardian_contact, course, class_name)
-        self.students.append(new_student)
-        self.student_id_counter += 1
-        return f" {name} admitted as {s_id}"
+    def register_student(self, student_id, name, dob):
+        if student_id not in self.students:
+            student = Student(student_id, name, dob)
+            self.students[student_id] = student
+            print(f"Registered student: {name}")
+            return student
+        else:
+            print(f"Student ID {student_id} already exists.")
+            return None
 
-    def add_teacher(self, name, gender, contact, department):
-        t_id = f"T{self.teacher_id_counter:03d}"
-        new_teacher = Teacher(t_id, name, gender, contact, department)
-        self.teachers.append(new_teacher)
-        self.teacher_id_counter += 1
-        return f" {name} hired as {t_id}"
+    def add_course(self, course_code, name, fee):
+        if course_code not in self.courses:
+            course = Course(course_code, name, fee)
+            self.courses[course_code] = course
+            print(f"Added course: {name}")
+            return course
+        else:
+            print(f"Course code {course_code} already exists.")
+            return None
 
-    def expel_student(self, student_id):
-        for s in self.students:
-            if s.id == student_id:
-                s.is_expelled = True
-                return f" {s.name} has been expelled."
-        return " Student not found."
+    def enroll_student_in_course(self, student_id, course_code):
+        student = self.students.get(student_id)
+        course = self.courses.get(course_code)
+        if student and course:
+            student.enroll(course)
+        else:
+            print("Student or course not found.")
 
-    def fire_teacher(self, teacher_id):
-        for t in self.teachers:
-            if t.id == teacher_id:
-                t.is_fired = True
-                return f" {t.name} has been fired."
-        return " Teacher not found."
+    def mark_attendance(self, student_id, course_code, present=True):
+        student = self.students.get(student_id)
+        if student:
+            student.mark_attendance(course_code, present)
+        else:
+            print("Student not found.")
 
-    def show_students(self):
-        if not self.students:
-            return "No students yet."
-        return "\n".join(str(s) for s in self.students)
+    def pay_fee(self, student_id, amount):
+        student = self.students.get(student_id)
+        if student:
+            student.pay_fee(amount)
+        else:
+            print("Student not found.")
 
-    def show_teachers(self):
-        if not self.teachers:
-            return "No teachers yet."
-        return "\n".join(str(t) for t in self.teachers)
+    def get_student_profile(self, student_id):
+        student = self.students.get(student_id)
+        if student:
+            return student.get_profile()
+        else:
+            print("Student not found.")
+            return None
 
-# ----- Let's run it! -----
-school = School()
+    def get_course_attendance(self, course_code):
+        course = self.courses.get(course_code)
+        if course:
+            return course.get_attendance()
+        else:
+            print("Course not found.")
+            return None
 
-# Add sample students
-print(school.add_student("Emma Watson", "Female", "2005-04-15", "123-4567", "Mom Watson", "765-4321", "Science", "10A"))
-print(school.add_student("Tom Holland", "Male", "2006-06-01", "555-1234", "Dad Holland", "555-5678", "Arts", "9B"))
 
-# Add sample teachers
-print(school.add_teacher("Ms. Lena", "Female", "101-2020", "Mathematics"))
-print(school.add_teacher("Mr. James", "Male", "303-4040", "History"))
 
-# Show everyone
-print("\n" + "="*50)
-print("ALL STUDENTS:\n" + school.show_students())
-print("\nALL TEACHERS:\n" + school.show_teachers())
+def main():
+    school = School("Copilot Academy")
+    while True:
+        print("\n--- School Management System ---")
+        print("1. Register Student")
+        print("2. Add Course")
+        print("3. Enroll Student in Course")
+        print("4. Mark Attendance")
+        print("5. Pay Fee")
+        print("6. View Student Profile")
+        print("7. View Course Attendance")
+        print("0. Exit")
 
-# Expel a student and fire a teacher
-print("\n" + "="*50)
-print(school.expel_student("S001"))
-print(school.fire_teacher("T001"))
+        choice = input("Enter your choice: ")
+        if choice == "1":
+            student_id = input("Student ID: ")
+            name = input("Name: ")
+            dob = input("DOB (YYYY-MM-DD): ")
+            school.register_student(student_id, name, dob)
+        elif choice == "2":
+            course_code = input("Course Code: ")
+            name = input("Course Name: ")
+            fee = float(input("Course Fee: "))
+            school.add_course(course_code, name, fee)
+        elif choice == "3":
+            student_id = input("Student ID: ")
+            course_code = input("Course Code: ")
+            school.enroll_student_in_course(student_id, course_code)
+        elif choice == "4":
+            student_id = input("Student ID: ")
+            course_code = input("Course Code: ")
+            present = input("Present? (yes/no): ").lower() == "yes"
+            school.mark_attendance(student_id, course_code, present)
+        elif choice == "5":
+            student_id = input("Student ID: ")
+            amount = float(input("Amount: "))
+            school.pay_fee(student_id, amount)
+        elif choice == "6":
+            student_id = input("Student ID: ")
+            profile = school.get_student_profile(student_id)
+            if profile:
+                for k, v in profile.items():
+                    print(f"{k}: {v}")
+        elif choice == "7":
+            course_code = input("Course Code: ")
+            attendance = school.get_course_attendance(course_code)
+            if attendance:
+                for student, records in attendance.items():
+                    print(f"{student}:")
+                    for rec in records:
+                        print(f"  Date: {rec[0]}, Status: {'Present' if rec[1] else 'Absent'}")
+        elif choice == "0":
+            print("Exiting system.")
+            break
+        else:
+            print("Invalid choice.")
 
-# Show updated lists
-print("\n" + "="*50)
-print("AFTER CHANGES:\n")
-print("STUDENTS:\n" + school.show_students())
-print("\nTEACHERS:\n" + school.show_teachers())
-
-# Try paying fees
-print("\n" + "="*50)
-emma = school.students[0]  # Emma is expelled
-tom = school.students[1]   # Tom is active
-print(f"Paying fees for {emma.name}: {emma.pay_fees(200)}")
-print(f"Paying fees for {tom.name}: {tom.pay_fees(300)}")
-
-print("\n" + "="*50)
-print("FINAL STUDENT DETAILS:\n" + school.show_students())
+if __name__ == "__main__":
+    main()
