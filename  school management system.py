@@ -1,7 +1,7 @@
 from datetime import date
 
 class Student:
-    def __init__(self, student_id, name, dob):
+    def __init__(self, student_id,name,dob):
         self.student_id = student_id
         self.name = name
         self.dob = dob
@@ -61,7 +61,7 @@ class School:
         self.students = {}
         self.courses = {}
 
-    def register_student(self, student_id, name, dob):
+    def register_student(self, student_id,name,dob):
         if student_id not in self.students:
             student = Student(student_id, name, dob)
             self.students[student_id] = student
@@ -136,8 +136,8 @@ def main():
 
         choice = input("Enter your choice: ")
         if choice == "1":
-            student_id = input("Student ID: ")
-            name = input("Name: ")
+            student_id = input("Student_ID: ")
+            name= input("Name: ")
             dob = input("DOB (YYYY-MM-DD): ")
             school.register_student(student_id, name, dob)
         elif choice == "2":
